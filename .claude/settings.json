@@ -8,8 +8,11 @@
       "Bash(mv:*)",
       "Bash(cp:*)",
       "Bash(rm:*)",
-      "Bash(git:*)"
+      "Bash(git:*)",
+      "Bash(npm run:*)",
+      "mcp__playwright__*"
     ],
-    "deny": ["Bash(cd:*)", "Bash(grep:*)", "Bash(find:*)"]
-  }
+    "deny": ["Bash(grep:*)", "Bash(find:*)"]
+  },
+  "enabledMcpjsonServers": ["playwright"]
 }

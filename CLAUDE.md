@@ -39,6 +39,12 @@ npm run lint       # ESLintによる静的解析
 npm run preview    # ビルド結果のプレビュー
 ```
 
+Playwright MCP が必要な場合は、ホストマシンで以下を実行が必要：
+
+```bash
+npx @playwright/mcp@latest --browser chrome --host 0.0.0.0 --port 9222
+```
+
 ## 技術スタック
 
 ### フロントエンド
