@@ -1,0 +1,17 @@
+{
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["esbenp.prettier-vscode", "bradlc.vscode-tailwindcss"]
+    }
+  },
+  "mounts": [
+    "source=${localWorkspaceFolder}/docs,target=${containerWorkspaceFolder}/docs,type=bind,consistency=cached,ro=true",
+    "source=claude-code-config-${devcontainerId},target=/home/node/.claude,type=volume"
+  ],
+  "postCreateCommand": "sudo chown -R node:node /home/node/.claude",
+  "postStartCommand": "sudo npm i -g @anthropic-ai/claude-code"
+}
