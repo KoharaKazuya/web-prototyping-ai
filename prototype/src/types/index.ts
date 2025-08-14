@@ -50,6 +50,7 @@ export interface Rental {
   purpose: RentalPurpose;
   status: RentalStatus;
   notes?: string;
+  labels?: RentalLabel[];
   createdAt: string;
   updatedAt: string;
 }
@@ -199,13 +200,39 @@ export interface DeviceSort {
   order: 'asc' | 'desc';
 }
 
+// 貸出フィルター・検索用の型
+export interface RentalFilters {
+  search: string;
+  status?: RentalStatus;
+  department?: Department;
+  deviceName: string;
+  employeeName: string;
+  dateRange?: {
+    start: string;
+    end: string;
+  };
+}
+
+// 貸出ソート用の型
+export interface RentalSort {
+  field: keyof Rental;
+  order: 'asc' | 'desc';
+}
+
+// ラベル（キー・バリュー形式）の型定義
+export interface RentalLabel {
+  key: string;
+  value: string;
+}
+
 export interface RentalFormData {
   deviceId: string;
   userId: string;
   startDate: string;
   expectedReturnDate: string;
   purpose: RentalPurpose;
-  notes?: string;
+  notes: string;
+  labels: RentalLabel[];
 }
 
 export interface UserFormData {
