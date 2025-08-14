@@ -2,6 +2,7 @@
 export interface Device {
   id: string;
   name: string;
+  type?: string; // デバイスの種別（ダッシュボードで使用）
   category: DeviceCategory;
   manufacturer?: string;
   model?: string;
@@ -48,6 +49,9 @@ export interface Rental {
   startDate: string;
   expectedReturnDate: string;
   actualReturnDate?: string;
+  rentedAt: string; // 貸出日時（ダッシュボードで使用）
+  returnedAt?: string; // 返却日時（ダッシュボードで使用）
+  dueDate: string; // 返却期限（アラートで使用）
   purpose: RentalPurpose;
   status: RentalStatus;
   notes?: string;
