@@ -2,10 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useUsers } from '../hooks/useUsers';
 import { usePermissions } from '../hooks/usePermissions';
-import { LabelInput } from '../components/LabelInput';
 import { Toast } from '../components/Toast';
-import type { UserFormData, Department, Position, UserRole, Label } from '../types';
-import { getDepartmentDisplayName, getRoleDisplayName } from '../utils/userUtils';
+import type { UserFormData, Department, Position, UserRole } from '../types';
 
 export default function UserNew() {
   const navigate = useNavigate();
@@ -368,11 +366,12 @@ export default function UserNew() {
             </p>
           </div>
           <div className="p-6">
-            <LabelInput
+            {/* <LabelInput
               targetType="user"
               labels={formData.labels || []}
               onChange={(labels) => handleInputChange('labels', labels)}
-            />
+            /> */}
+            <p className="text-sm text-gray-500">ラベル機能は準備中です</p>
           </div>
         </div>
 
@@ -410,9 +409,12 @@ export default function UserNew() {
       {/* トースト通知 */}
       {showToast && (
         <Toast
-          message={toastMessage}
-          type={toastType}
-          onClose={() => setShowToast(false)}
+          message={{ 
+            id: 'user-new-toast', 
+            message: toastMessage, 
+            type: toastType 
+          }}
+          onRemove={() => setShowToast(false)}
         />
       )}
     </div>

@@ -1,4 +1,4 @@
-import { ActivityLog, LogAction, LogTargetType, LogResult, User, Device, LogChange } from '../types';
+import type { ActivityLog, LogAction, LogTargetType, LogResult, User, Device, LogChange } from '../types';
 
 // サンプルログ生成用のユーティリティ関数
 

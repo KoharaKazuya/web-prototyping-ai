@@ -4,7 +4,7 @@ import { useUsers } from '../hooks/useUsers';
 import { usePermissions } from '../hooks/usePermissions';
 import { UserStatusBadge } from '../components/UserStatusBadge';
 import { Toast } from '../components/Toast';
-import type { UserFilters, UserSort, Department, UserRole, UserStatus, User } from '../types';
+import type { UserFilters, UserSort, User } from '../types';
 import { 
   getDepartmentDisplayName, 
   getRoleDisplayName, 
@@ -12,14 +12,12 @@ import {
   getAvatarColor,
   getUserDisplayName,
   getAvatarText,
-  formatPhoneNumber,
-  getSortFieldDisplayName 
+  formatPhoneNumber
 } from '../utils/userUtils';
 
 export default function Users() {
   const navigate = useNavigate();
   const {
-    users,
     loading,
     error,
     getFilteredUsers,
@@ -509,9 +507,12 @@ export default function Users() {
       {/* トースト通知 */}
       {showToast && (
         <Toast
-          message={toastMessage}
-          type={toastType}
-          onClose={() => setShowToast(false)}
+          message={{ 
+            id: 'users-toast', 
+            message: toastMessage, 
+            type: toastType 
+          }}
+          onRemove={() => setShowToast(false)}
         />
       )}
     </div>

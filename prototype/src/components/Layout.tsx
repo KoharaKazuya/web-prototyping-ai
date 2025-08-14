@@ -75,7 +75,7 @@ export default function Layout({ children }: LayoutProps) {
   const handleRoleSwitch = (role: UserRole) => {
     permissions.switchUserRole(role);
     setShowRoleSwitch(false);
-    toast.addToast(`権限レベルを「${getRoleDisplayName(role)}」に変更しました`, 'success');
+    toast.addToast('success', `権限レベルを「${getRoleDisplayName(role)}」に変更しました`);
   };
 
   // 現在のパスがナビゲーションアイテムとマッチするかチェック

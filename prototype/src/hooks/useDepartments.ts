@@ -3,8 +3,7 @@ import type {
   DepartmentInfo, 
   DepartmentHierarchy, 
   DepartmentFormData, 
-  DepartmentFilters,
-  User 
+  DepartmentFilters
 } from '../types';
 
 // モックデータ - 実際の企業組織を想定

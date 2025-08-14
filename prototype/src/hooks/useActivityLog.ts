@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { 
+import { useState, useEffect, useCallback } from 'react';
+import type { 
   ActivityLog, 
   LogAction, 
   LogTargetType, 
@@ -7,8 +7,7 @@ import {
   LogFilters, 
   LogSort, 
   LogStatistics, 
-  LogAnomaly, 
-  AnomalyType,
+  LogAnomaly,
   LogChange,
   LogExportRequest,
   LogDashboardData,

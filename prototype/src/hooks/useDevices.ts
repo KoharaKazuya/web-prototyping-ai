@@ -481,9 +481,17 @@ export const useDevices = () => {
       }
 
       const oldStatus = device.status;
-      const updated = await updateDevice(id, { status });
+      // ステータス変更はupdateDeviceではなく直接処理
+      const updatedDevice = { ...device, status, updatedAt: new Date().toISOString() };
+      const allDevices = [...devices];
+      const deviceIndex = allDevices.findIndex(d => d.id === id);
+      if (deviceIndex !== -1) {
+        allDevices[deviceIndex] = updatedDevice;
+        setDevices(allDevices);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(allDevices));
+      }
       
-      if (updated && session) {
+      if (deviceIndex !== -1 && session) {
         // ステータス変更の詳細ログ（updateDeviceで基本ログは記録されるが、より詳細な情報を追加）
         await recordLog({
           userId: session.userId,
@@ -505,7 +513,7 @@ export const useDevices = () => {
         });
       }
 
-      return updated !== null;
+      return deviceIndex !== -1;
     } catch (error) {
       // エラーログ記録
       const session = getCurrentSession();
@@ -566,6 +574,10 @@ export const useDevices = () => {
       const aValue = a[sort.field];
       const bValue = b[sort.field];
       
+      // undefinedやnullの場合の処理
+      if (aValue == null && bValue == null) return 0;
+      if (aValue == null) return 1;
+      if (bValue == null) return -1;
       if (aValue === bValue) return 0;
       
       const comparison = aValue < bValue ? -1 : 1;

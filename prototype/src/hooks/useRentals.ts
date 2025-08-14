@@ -5,8 +5,7 @@ import type {
   RentalFilters, 
   RentalSort, 
   RentalStatus, 
-  PaginatedResponse,
-  RentalLabel
+  PaginatedResponse
 } from '../types';
 import { useDevices } from './useDevices';
 import { useUsers } from './useUsers';
@@ -39,7 +38,6 @@ const generateMockRentals = (): Rental[] => {
   const now = new Date().toISOString();
   const today = new Date();
   const oneWeekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const oneWeekLater = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
   const threeDaysLater = new Date(today.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
   const yesterday = new Date(today.getTime() - 1 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
   const twoWeeksAgo = new Date(today.getTime() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
@@ -73,7 +71,7 @@ const generateMockRentals = (): Rental[] => {
         employeeId: 'EMP001',
         department: 'development',
         position: 'senior',
-        role: 'user',
+        role: 'general_user',
         status: 'active',
         joinDate: '2022-04-01',
         notes: 'フロントエンド開発チーム',
@@ -82,6 +80,8 @@ const generateMockRentals = (): Rental[] => {
       },
       startDate: oneWeekAgo,
       expectedReturnDate: threeDaysLater,
+      rentedAt: oneWeekAgo,
+      dueDate: threeDaysLater,
       purpose: 'project',
       status: 'active',
       notes: 'プロトタイプ開発用',
@@ -119,7 +119,7 @@ const generateMockRentals = (): Rental[] => {
         employeeId: 'EMP003',
         department: 'marketing',
         position: 'member',
-        role: 'user',
+        role: 'general_user',
         status: 'active',
         joinDate: '2023-01-10',
         notes: 'デジタルマーケティング担当',
@@ -128,6 +128,8 @@ const generateMockRentals = (): Rental[] => {
       },
       startDate: oneWeekAgo,
       expectedReturnDate: yesterday, // 延滞中
+      rentedAt: oneWeekAgo,
+      dueDate: yesterday,
       purpose: 'business_trip',
       status: 'overdue',
       notes: '出張用ノートPC',
@@ -164,7 +166,7 @@ const generateMockRentals = (): Rental[] => {
         employeeId: 'EMP002',
         department: 'sales',
         position: 'manager',
-        role: 'manager',
+        role: 'system_admin',
         status: 'active',
         joinDate: '2021-03-15',
         notes: '営業第1部マネージャー',
@@ -174,6 +176,9 @@ const generateMockRentals = (): Rental[] => {
       startDate: twoWeeksAgo,
       expectedReturnDate: tenDaysAgo,
       actualReturnDate: tenDaysAgo,
+      rentedAt: twoWeeksAgo,
+      returnedAt: tenDaysAgo,
+      dueDate: tenDaysAgo,
       purpose: 'presentation',
       status: 'returned',
       notes: '顧客プレゼン用',
@@ -297,6 +302,8 @@ export const useRentals = () => {
         user,
         startDate: data.startDate,
         expectedReturnDate: data.expectedReturnDate,
+        rentedAt: now,
+        dueDate: data.expectedReturnDate,
         purpose: data.purpose,
         status: 'active',
         notes: data.notes,

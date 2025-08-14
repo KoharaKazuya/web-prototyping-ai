@@ -129,7 +129,7 @@ export default function DeviceEdit() {
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-gray-900">デバイス編集</h2>
         <div className="text-sm text-gray-500">
-          デバイスID: {device.id}
+          デバイスID: {device?.id}
         </div>
       </div>
 
@@ -137,12 +137,12 @@ export default function DeviceEdit() {
         <div className="px-6 py-4 border-b border-gray-200">
           <h3 className="text-lg font-medium text-gray-900">デバイス情報</h3>
           <p className="text-sm text-gray-600 mt-1">
-            現在のデバイス: {device.name}
+            現在のデバイス: {device?.name}
           </p>
         </div>
         <div className="p-6">
           <DeviceForm
-            initialData={device}
+            initialData={device || undefined}
             onSubmit={handleSubmit}
             onCancel={handleCancel}
             isLoading={isLoading}

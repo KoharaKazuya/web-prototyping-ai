@@ -18,7 +18,7 @@ interface ToastContainerProps {
 }
 
 // 個別のトーストコンポーネント
-function Toast({ message, onRemove }: ToastProps) {
+export function Toast({ message, onRemove }: ToastProps) {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {

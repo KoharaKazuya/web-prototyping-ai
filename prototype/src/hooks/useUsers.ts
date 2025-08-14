@@ -399,6 +399,10 @@ export const useUsers = () => {
       const aValue = a[sort.field];
       const bValue = b[sort.field];
       
+      // undefinedやnullの場合の処理
+      if (aValue == null && bValue == null) return 0;
+      if (aValue == null) return 1;
+      if (bValue == null) return -1;
       if (aValue === bValue) return 0;
       
       const comparison = aValue < bValue ? -1 : 1;

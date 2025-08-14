@@ -7,7 +7,6 @@ import type {
   SystemSettings, 
   UserRole,
   DepartmentInfo,
-  User,
   TemporaryPermissionFormData
 } from '../types';
 import { Toast } from '../components/Toast';
@@ -36,7 +35,6 @@ export default function Settings() {
   const [showDepartmentForm, setShowDepartmentForm] = useState(false);
   const [editingDepartment, setEditingDepartment] = useState<DepartmentInfo | null>(null);
   const [showPermissionForm, setShowPermissionForm] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastType, setToastType] = useState<'success' | 'error'>('success');
   
@@ -218,9 +216,12 @@ export default function Settings() {
     <div className="space-y-6">
       {toastMessage && (
         <Toast
-          message={toastMessage}
-          type={toastType}
-          onClose={() => setToastMessage(null)}
+          message={{ 
+            id: 'settings-toast', 
+            message: toastMessage, 
+            type: toastType 
+          }}
+          onRemove={() => setToastMessage(null)}
         />
       )}
       
@@ -624,7 +625,6 @@ export default function Settings() {
                       <div className="flex space-x-2">
                         <button
                           onClick={() => {
-                            setSelectedUser(user);
                             setTempPermissionForm({...tempPermissionForm, userId: user.id});
                             setShowPermissionForm(true);
                           }}
@@ -761,7 +761,6 @@ export default function Settings() {
                   type="button"
                   onClick={() => {
                     setShowPermissionForm(false);
-                    setSelectedUser(null);
                     setTempPermissionForm({
                       userId: '',
                       resource: '',
@@ -780,7 +779,6 @@ export default function Settings() {
                     // プロトタイプ用の疑似処理
                     showToast('一時権限を付与しました');
                     setShowPermissionForm(false);
-                    setSelectedUser(null);
                     setTempPermissionForm({
                       userId: '',
                       resource: '',

@@ -2,13 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { 
   UserRole, 
   Permission, 
-  RolePermissions, 
-  PermissionConfig,
-  TemporaryPermission,
-  TemporaryPermissionFormData,
-  DepartmentPermission,
-  DepartmentAccessLevel,
-  DepartmentInfo
+  RolePermissions
 } from '../types';
 
 // システムの権限定義
@@ -251,7 +245,7 @@ export const usePermissions = () => {
   }, [hasPermission]);
 
   // 削除操作の確認が必要かチェック
-  const requiresDeleteConfirmation = useCallback((resource: string): boolean => {
+  const requiresDeleteConfirmation = useCallback((_resource: string): boolean => {
     // システム管理者以外は削除操作に確認が必要
     return !isSystemAdmin();
   }, [isSystemAdmin]);

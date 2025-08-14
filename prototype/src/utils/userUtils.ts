@@ -86,7 +86,7 @@ export const getUserDisplayName = (firstName: string, lastName: string): string 
 };
 
 // ユーザーアバターの文字を取得
-export const getAvatarText = (firstName: string, lastName: string): string => {
+export const getAvatarText = (_firstName: string, lastName: string): string => {
   return lastName.charAt(0);
 };
 

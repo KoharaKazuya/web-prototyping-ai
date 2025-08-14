@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useActivityLog } from '../hooks/useActivityLog';
-import { 
+import type { 
   LogFilters, 
   LogSort, 
   LogAction, 
@@ -93,7 +93,7 @@ const getActionIcon = (action: LogAction, result: LogResult) => {
 };
 
 export default function Logs() {
-  const { logs, loading, error, filterLogs, exportLogs, getDashboardData } = useActivityLog();
+  const { loading, error, filterLogs, exportLogs } = useActivityLog();
   
   // フィルター状態
   const [filters, setFilters] = useState<LogFilters>({});

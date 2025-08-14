@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { Link } from 'react-router';
 import { useRentals } from '../hooks/useRentals';
-import type { RentalFilters, RentalSort, Department } from '../types';
+import type { RentalFilters, RentalSort, Rental } from '../types';
 
 const RentalHistory: React.FC = () => {
   const {
@@ -40,9 +40,9 @@ const RentalHistory: React.FC = () => {
   };
 
   // ソート変更
-  const handleSort = (field: keyof any) => {
+  const handleSort = (field: keyof Rental) => {
     setSort(prev => ({
-      field: field as keyof any,
+      field,
       order: prev.field === field && prev.order === 'asc' ? 'desc' : 'asc'
     }));
     setCurrentPage(1);

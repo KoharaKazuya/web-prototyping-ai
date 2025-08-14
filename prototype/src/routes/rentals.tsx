@@ -1,14 +1,13 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { Link } from 'react-router';
 import { useRentals } from '../hooks/useRentals';
-import type { RentalFilters, RentalSort, RentalStatus, Department } from '../types';
+import type { RentalFilters, RentalSort, RentalStatus, Rental } from '../types';
 
 const Rentals: React.FC = () => {
   const {
     loading,
     error,
     getFilteredRentals,
-    getActiveRentals,
     returnRental,
     getRentalStats,
     calculateDaysRemaining,
@@ -57,9 +56,7 @@ const Rentals: React.FC = () => {
   };
 
   // ステータス表示
-  const getStatusDisplay = (status: RentalStatus, expectedReturnDate: string) => {
-    const daysRemaining = calculateDaysRemaining(expectedReturnDate);
-    
+  const getStatusDisplay = (status: RentalStatus, _expectedReturnDate: string) => {
     if (status === 'overdue') {
       return (
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
@@ -88,9 +85,9 @@ const Rentals: React.FC = () => {
   };
 
   // ソート変更
-  const handleSort = (field: keyof any) => {
+  const handleSort = (field: keyof Rental) => {
     setSort(prev => ({
-      field: field as keyof any,
+      field,
       order: prev.field === field && prev.order === 'asc' ? 'desc' : 'asc'
     }));
     setCurrentPage(1);

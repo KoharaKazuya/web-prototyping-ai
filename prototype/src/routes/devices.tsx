@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useDevices } from '../hooks/useDevices';
 import { useToastContext } from '../components/Layout';
 import DeviceStatusBadge from '../components/DeviceStatusBadge';
-import type { DeviceFilters, DeviceSort, DeviceCategory, DeviceStatus, DeviceOS } from '../types';
+import type { Device, DeviceFilters, DeviceSort, DeviceCategory, DeviceStatus, DeviceOS } from '../types';
 
 const categoryLabels: Record<DeviceCategory, string> = {
   smartphone: 'スマートフォン',
@@ -69,7 +69,7 @@ export default function Devices() {
   };
 
   // ソートの変更
-  const handleSort = (field: keyof DeviceSort['field']) => {
+  const handleSort = (field: keyof Device) => {
     setSort(prev => ({
       field,
       order: prev.field === field && prev.order === 'asc' ? 'desc' : 'asc',

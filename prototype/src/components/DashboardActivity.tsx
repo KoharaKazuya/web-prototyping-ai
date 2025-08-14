@@ -1,69 +1,34 @@
 import { Link } from 'react-router';
-
-interface ActivityLog {
-  id: string;
-  operation: string;
-  description: string;
-  user: {
-    firstName: string;
-    lastName: string;
-  };
-  createdAt: string;
-  result: 'success' | 'failure' | 'warning';
-  metadata?: {
-    deviceId?: string;
-    userId?: string;
-    oldValue?: string;
-    newValue?: string;
-  };
-}
+import type { ActivityLog, LogDashboardData } from '../types';
 
 interface DashboardActivityProps {
-  activityData: {
-    recentLogs: ActivityLog[];
-    statistics: {
-      total: number;
-      byResult: Record<string, number>;
-      byOperation: Record<string, number>;
-      topUsers: Array<{ userId: string; count: number; userName: string }>;
-    };
-    anomalies: Array<{
-      id: string;
-      type: string;
-      description: string;
-      severity: 'low' | 'medium' | 'high';
-    }>;
-  } | null;
+  activityData: LogDashboardData | null;
 }
 
 function ActivityItem({ log }: { log: ActivityLog }) {
-  const getOperationIcon = (operation: string) => {
-    switch (operation) {
-      case 'rental_create': return '📦';
-      case 'rental_return': return '↩️';
-      case 'device_create': return '➕';
-      case 'device_update': return '✏️';
-      case 'device_delete': return '🗑️';
-      case 'user_create': return '👤';
-      case 'user_update': return '👥';
+  const getOperationIcon = (action: string) => {
+    switch (action) {
+      case 'rent': return '📦';
+      case 'return': return '↩️';
+      case 'create': return '➕';
+      case 'update': return '✏️';
+      case 'delete': return '🗑️';
       case 'login': return '🔐';
       case 'logout': return '🚪';
       default: return '📋';
     }
   };
 
-  const getOperationColor = (operation: string, result: string) => {
+  const getOperationColor = (action: string, result: string) => {
     if (result === 'failure') return 'text-red-600 bg-red-50';
     if (result === 'warning') return 'text-yellow-600 bg-yellow-50';
     
-    switch (operation) {
-      case 'rental_create': return 'text-blue-600 bg-blue-50';
-      case 'rental_return': return 'text-green-600 bg-green-50';
-      case 'device_create': return 'text-green-600 bg-green-50';
-      case 'device_update': return 'text-orange-600 bg-orange-50';
-      case 'device_delete': return 'text-red-600 bg-red-50';
-      case 'user_create': return 'text-purple-600 bg-purple-50';
-      case 'user_update': return 'text-purple-600 bg-purple-50';
+    switch (action) {
+      case 'rent': return 'text-blue-600 bg-blue-50';
+      case 'return': return 'text-green-600 bg-green-50';
+      case 'create': return 'text-green-600 bg-green-50';
+      case 'update': return 'text-orange-600 bg-orange-50';
+      case 'delete': return 'text-red-600 bg-red-50';
       case 'login': return 'text-indigo-600 bg-indigo-50';
       case 'logout': return 'text-gray-600 bg-gray-50';
       default: return 'text-gray-600 bg-gray-50';
@@ -81,8 +46,8 @@ function ActivityItem({ log }: { log: ActivityLog }) {
 
   return (
     <div className="flex items-start space-x-3 p-3 hover:bg-gray-50 rounded-lg transition-colors">
-      <div className={`p-2 rounded-lg ${getOperationColor(log.operation, log.result)}`}>
-        <span className="text-lg">{getOperationIcon(log.operation)}</span>
+      <div className={`p-2 rounded-lg ${getOperationColor(log.action, log.result)}`}>
+        <span className="text-lg">{getOperationIcon(log.action)}</span>
       </div>
       
       <div className="flex-1 min-w-0">
@@ -251,7 +216,7 @@ export function DashboardActivity({ activityData }: DashboardActivityProps) {
                     {index + 1}
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-900">{user.userName}</p>
+                    <p className="text-sm font-medium text-gray-900">{user.user.firstName} {user.user.lastName}</p>
                     <p className="text-xs text-gray-500">操作数: {user.count}回</p>
                   </div>
                   <Link

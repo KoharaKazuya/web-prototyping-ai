@@ -9,7 +9,7 @@ const RentalNew: React.FC = () => {
   const navigate = useNavigate();
   const { createRental, loading: rentalLoading, error: rentalError } = useRentals();
   const { devices, loading: devicesLoading } = useDevices();
-  const { users, loading: usersLoading, getActiveUsers } = useUsers();
+  const { loading: usersLoading, getActiveUsers } = useUsers();
 
   const [formData, setFormData] = useState<RentalFormData>({
     deviceId: '',
