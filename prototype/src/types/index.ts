@@ -12,6 +12,7 @@ export interface Device {
   status: DeviceStatus;
   notes?: string;
   images?: string[]; // 画像URL配列（プロトタイプではローカルファイルパス）
+  labels?: Label[]; // デバイスに付与されるラベル
   createdAt: string;
   updatedAt: string;
 }
@@ -80,19 +81,23 @@ export interface User {
   position?: Position;
   role: UserRole;
   status: UserStatus;
+  phone?: string;
+  profileImage?: string; // プロフィール画像URL（プロトタイプではローカルファイルパス）
   joinDate?: string;
   notes?: string;
+  labels?: Label[]; // ユーザーに付与されるラベル
   createdAt: string;
   updatedAt: string;
 }
 
 export type Department = 
-  | 'sales'
-  | 'development'
-  | 'marketing'
-  | 'hr'
-  | 'general_affairs'
-  | 'finance';
+  | 'sales'           // 営業
+  | 'development'     // 開発
+  | 'marketing'       // マーケティング
+  | 'hr'              // 人事
+  | 'general_affairs' // 総務
+  | 'finance'         // 経理
+  | 'other';          // その他
 
 export type Position = 
   | 'member'
@@ -103,13 +108,14 @@ export type Position =
   | 'executive';
 
 export type UserRole = 
-  | 'user'
-  | 'manager'
-  | 'admin';
+  | 'general_user'      // 一般ユーザー
+  | 'department_manager' // 管理部門担当者
+  | 'system_admin';     // システム管理者
 
 export type UserStatus = 
-  | 'active'
-  | 'inactive';
+  | 'active'    // アクティブ
+  | 'inactive'  // 非アクティブ
+  | 'retired';  // 退職済み
 
 // 操作ログ関連の型定義
 export interface ActivityLog {
@@ -220,9 +226,83 @@ export interface RentalSort {
 }
 
 // ラベル（キー・バリュー形式）の型定義
-export interface RentalLabel {
+export interface Label {
   key: string;
   value: string;
+}
+
+// 後方互換性のため
+export type RentalLabel = Label;
+
+// ラベル定義の型（管理者が定義するラベルのスキーマ）
+export interface LabelDefinition {
+  id: string;
+  key: string;
+  name: string;
+  description?: string;
+  dataType: LabelDataType;
+  required: boolean;
+  validation?: LabelValidation;
+  options?: string[]; // 選択肢型の場合の選択肢
+  applicableTargets: LabelTarget[]; // このラベルが適用可能な対象
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LabelDataType = 
+  | 'string'    // 文字列
+  | 'number'    // 数値
+  | 'date'      // 日付
+  | 'boolean'   // 真偽値
+  | 'select';   // 選択肢
+
+export type LabelTarget = 
+  | 'user'      // ユーザー
+  | 'device'    // デバイス
+  | 'rental';   // 貸出
+
+export interface LabelValidation {
+  pattern?: string;     // 正規表現パターン
+  minLength?: number;   // 最小文字数
+  maxLength?: number;   // 最大文字数
+  min?: number;         // 最小値（数値型）
+  max?: number;         // 最大値（数値型）
+  minDate?: string;     // 最小日付
+  maxDate?: string;     // 最大日付
+}
+
+// ラベル値の型（実際にユーザー・デバイス・貸出に設定される値）
+export interface LabelValue {
+  definitionId: string; // ラベル定義ID
+  key: string;          // ラベルキー
+  value: string;        // ラベル値（文字列として格納）
+  targetType: LabelTarget;
+  targetId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ラベル管理フォーム用の型
+export interface LabelDefinitionFormData {
+  key: string;
+  name: string;
+  description?: string;
+  dataType: LabelDataType;
+  required: boolean;
+  validation?: LabelValidation;
+  options?: string[];
+  applicableTargets: LabelTarget[];
+}
+
+// 権限管理用の型
+export interface Permission {
+  resource: string;     // リソース名（users, devices, rentals など）
+  actions: string[];    // 可能なアクション（read, write, delete など）
+}
+
+export interface RolePermissions {
+  role: UserRole;
+  permissions: Permission[];
 }
 
 export interface RentalFormData {
@@ -243,6 +323,33 @@ export interface UserFormData {
   department: Department;
   position?: Position;
   role: UserRole;
+  status: UserStatus;
+  phone?: string;
+  profileImage?: string;
   joinDate?: string;
   notes?: string;
+  labels?: Label[];
+}
+
+// ユーザー検索・フィルター用の型
+export interface UserFilters {
+  search: string;
+  department?: Department;
+  role?: UserRole;
+  status?: UserStatus;
+}
+
+// ユーザーソート用の型
+export interface UserSort {
+  field: keyof User;
+  order: 'asc' | 'desc';
+}
+
+// ユーザー統計情報の型
+export interface UserStats {
+  total: number;
+  byStatus: Record<UserStatus, number>;
+  byDepartment: Record<Department, number>;
+  byRole: Record<UserRole, number>;
+  withActiveRentals: number;
 }

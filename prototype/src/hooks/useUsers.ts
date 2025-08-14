@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { User, UserFormData, Department, UserRole, UserStatus, PaginatedResponse } from '../types';
+import type { User, UserFormData, Department, UserRole, UserStatus, PaginatedResponse, UserStats } from '../types';
 
 const STORAGE_KEY = 'device-rental-users';
 const ITEMS_PER_PAGE = 20;
@@ -30,7 +30,7 @@ const generateMockUsers = (): User[] => {
       employeeId: 'EMP001',
       department: 'development',
       position: 'senior',
-      role: 'user',
+      role: 'general_user',
       status: 'active',
       joinDate: '2022-04-01',
       notes: 'フロントエンド開発チーム',
@@ -45,7 +45,7 @@ const generateMockUsers = (): User[] => {
       employeeId: 'EMP002',
       department: 'sales',
       position: 'manager',
-      role: 'manager',
+      role: 'department_manager',
       status: 'active',
       joinDate: '2021-03-15',
       notes: '営業第1部マネージャー',
@@ -60,7 +60,7 @@ const generateMockUsers = (): User[] => {
       employeeId: 'EMP003',
       department: 'marketing',
       position: 'member',
-      role: 'user',
+      role: 'general_user',
       status: 'active',
       joinDate: '2023-01-10',
       notes: 'デジタルマーケティング担当',
@@ -75,7 +75,7 @@ const generateMockUsers = (): User[] => {
       employeeId: 'EMP004',
       department: 'hr',
       position: 'section_chief',
-      role: 'manager',
+      role: 'department_manager',
       status: 'active',
       joinDate: '2020-07-01',
       notes: '人事部採用担当',
@@ -90,7 +90,7 @@ const generateMockUsers = (): User[] => {
       employeeId: 'EMP005',
       department: 'development',
       position: 'member',
-      role: 'user',
+      role: 'general_user',
       status: 'active',
       joinDate: '2023-04-01',
       notes: 'バックエンド開発チーム新人',
@@ -105,7 +105,7 @@ const generateMockUsers = (): User[] => {
       employeeId: 'EMP006',
       department: 'general_affairs',
       position: 'member',
-      role: 'user',
+      role: 'general_user',
       status: 'active',
       joinDate: '2022-10-01',
       notes: '総務部庶務担当',
@@ -120,7 +120,7 @@ const generateMockUsers = (): User[] => {
       employeeId: 'EMP007',
       department: 'finance',
       position: 'senior',
-      role: 'user',
+      role: 'general_user',
       status: 'active',
       joinDate: '2021-08-15',
       notes: '経理部主任',
@@ -135,7 +135,7 @@ const generateMockUsers = (): User[] => {
       employeeId: 'EMP008',
       department: 'sales',
       position: 'member',
-      role: 'user',
+      role: 'general_user',
       status: 'active',
       joinDate: '2023-07-01',
       notes: '営業第2部新人',
@@ -150,7 +150,7 @@ const generateMockUsers = (): User[] => {
       employeeId: 'EMP009',
       department: 'development',
       position: 'department_head',
-      role: 'admin',
+      role: 'system_admin',
       status: 'active',
       joinDate: '2019-04-01',
       notes: '開発部部長',
@@ -165,7 +165,7 @@ const generateMockUsers = (): User[] => {
       employeeId: 'EMP010',
       department: 'marketing',
       position: 'senior',
-      role: 'user',
+      role: 'general_user',
       status: 'inactive',
       joinDate: '2020-11-01',
       notes: '産休中',
@@ -213,59 +213,151 @@ export const useUsers = () => {
     }
   }, []);
 
+  // メールアドレスの重複チェック
+  const isEmailDuplicate = useCallback((email: string, excludeId?: string): boolean => {
+    try {
+      return users.some(user => 
+        user.email.toLowerCase() === email.toLowerCase() && 
+        (!excludeId || user.id !== excludeId)
+      );
+    } catch (err) {
+      console.error('Failed to check email duplicate:', err);
+      return false;
+    }
+  }, [users]);
+
+  // 社員IDの重複チェック
+  const isEmployeeIdDuplicate = useCallback((employeeId: string, excludeId?: string): boolean => {
+    try {
+      if (!employeeId) return false;
+      return users.some(user => 
+        user.employeeId === employeeId && 
+        (!excludeId || user.id !== excludeId)
+      );
+    } catch (err) {
+      console.error('Failed to check employee ID duplicate:', err);
+      return false;
+    }
+  }, [users]);
+
   // 新規ユーザー作成
   const createUser = useCallback(async (data: UserFormData): Promise<User> => {
-    const now = new Date().toISOString();
-    const newUser: User = {
-      id: `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      ...data,
-      status: 'active', // 新規作成時は有効
-      createdAt: now,
-      updatedAt: now,
-    };
-    
-    const updatedUsers = [...users, newUser];
-    saveUsers(updatedUsers);
-    return newUser;
-  }, [users, saveUsers]);
+    try {
+      // メールアドレスの重複チェック
+      if (isEmailDuplicate(data.email)) {
+        throw new Error('このメールアドレスは既に使用されています');
+      }
+
+      // 社員IDの重複チェック
+      if (data.employeeId && isEmployeeIdDuplicate(data.employeeId)) {
+        throw new Error('この社員IDは既に使用されています');
+      }
+
+      const now = new Date().toISOString();
+      const newUser: User = {
+        id: `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        ...data,
+        status: 'active', // 新規作成時は有効
+        createdAt: now,
+        updatedAt: now,
+      };
+      
+      const updatedUsers = [...users, newUser];
+      saveUsers(updatedUsers);
+      return newUser;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'ユーザーの作成に失敗しました';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    }
+  }, [users, saveUsers, isEmailDuplicate, isEmployeeIdDuplicate]);
 
   // ユーザー更新
   const updateUser = useCallback(async (id: string, data: Partial<UserFormData>): Promise<User | null> => {
-    const userIndex = users.findIndex(u => u.id === id);
-    if (userIndex === -1) {
-      setError('更新対象のユーザーが見つかりません');
-      return null;
+    try {
+      const userIndex = users.findIndex(u => u.id === id);
+      if (userIndex === -1) {
+        setError('更新対象のユーザーが見つかりません');
+        return null;
+      }
+
+      // メールアドレスの重複チェック（更新対象のユーザーは除外）
+      if (data.email && isEmailDuplicate(data.email, id)) {
+        throw new Error('このメールアドレスは既に使用されています');
+      }
+
+      // 社員IDの重複チェック（更新対象のユーザーは除外）
+      if (data.employeeId && isEmployeeIdDuplicate(data.employeeId, id)) {
+        throw new Error('この社員IDは既に使用されています');
+      }
+
+      const updatedUser: User = {
+        ...users[userIndex],
+        ...data,
+        updatedAt: new Date().toISOString(),
+      };
+
+      const updatedUsers = [...users];
+      updatedUsers[userIndex] = updatedUser;
+      saveUsers(updatedUsers);
+      return updatedUser;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'ユーザーの更新に失敗しました';
+      setError(errorMessage);
+      throw new Error(errorMessage);
     }
+  }, [users, saveUsers, isEmailDuplicate, isEmployeeIdDuplicate]);
 
-    const updatedUser: User = {
-      ...users[userIndex],
-      ...data,
-      updatedAt: new Date().toISOString(),
-    };
+  // ユーザー削除
+  const deleteUser = useCallback(async (id: string, physicalDelete: boolean = false): Promise<boolean> => {
+    try {
+      const user = users.find(u => u.id === id);
+      if (!user) {
+        setError('削除対象のユーザーが見つかりません');
+        return false;
+      }
 
-    const updatedUsers = [...users];
-    updatedUsers[userIndex] = updatedUser;
-    saveUsers(updatedUsers);
-    return updatedUser;
-  }, [users, saveUsers]);
+      // システム管理者の削除は制限
+      if (user.role === 'system_admin') {
+        setError('システム管理者は削除できません');
+        return false;
+      }
 
-  // ユーザー削除（論理削除）
-  const deleteUser = useCallback(async (id: string): Promise<boolean> => {
-    const user = users.find(u => u.id === id);
-    if (!user) {
-      setError('削除対象のユーザーが見つかりません');
+      // TODO: 実際のAPI接続時に貸出情報との整合性チェック
+      // 現在貸出中のデバイスがある場合は削除を制限
+      const activeRentalsKey = 'device-rental-rentals';
+      const rentalsData = localStorage.getItem(activeRentalsKey);
+      if (rentalsData) {
+        const rentals = JSON.parse(rentalsData);
+        const activeRentals = rentals.filter((rental: any) => 
+          rental.userId === id && rental.status === 'active'
+        );
+        if (activeRentals.length > 0) {
+          setError('貸出中のデバイスがあるため削除できません。先に返却処理を行ってください。');
+          return false;
+        }
+      }
+
+      if (physicalDelete) {
+        // 物理削除：データから完全に削除
+        const updatedUsers = users.filter(u => u.id !== id);
+        saveUsers(updatedUsers);
+      } else {
+        // 論理削除：ステータスを'retired'に変更
+        const updatedUsers = users.map(u => 
+          u.id === id 
+            ? { ...u, status: 'retired' as UserStatus, updatedAt: new Date().toISOString() }
+            : u
+        );
+        saveUsers(updatedUsers);
+      }
+
+      return true;
+    } catch (err) {
+      setError('ユーザーの削除に失敗しました');
+      console.error('Failed to delete user:', err);
       return false;
     }
-
-    // 管理者の削除は制限
-    if (user.role === 'admin') {
-      setError('管理者ユーザーは削除できません');
-      return false;
-    }
-
-    const updatedUsers = users.filter(u => u.id !== id);
-    saveUsers(updatedUsers);
-    return true;
   }, [users, saveUsers]);
 
   // ユーザー検索とフィルタリング
@@ -292,7 +384,7 @@ export const useUsers = () => {
       filtered = filtered.filter(user => user.department === filters.department);
     }
 
-    // 権限フィルター
+    // 権限レベルフィルター
     if (filters.role) {
       filtered = filtered.filter(user => user.role === filters.role);
     }
@@ -339,6 +431,67 @@ export const useUsers = () => {
     return users.filter(user => user.status === 'active');
   }, [users]);
 
+  // ユーザー統計情報を取得
+  const getUserStats = useCallback((): UserStats => {
+    try {
+      const stats: UserStats = {
+        total: users.length,
+        byStatus: {
+          active: 0,
+          inactive: 0,
+          retired: 0,
+        },
+        byDepartment: {
+          sales: 0,
+          development: 0,
+          marketing: 0,
+          hr: 0,
+          general_affairs: 0,
+          finance: 0,
+          other: 0,
+        },
+        byRole: {
+          general_user: 0,
+          department_manager: 0,
+          system_admin: 0,
+        },
+        withActiveRentals: 0,
+      };
+
+      // ステータス別、部署別、権限別の集計
+      users.forEach(user => {
+        stats.byStatus[user.status]++;
+        stats.byDepartment[user.department]++;
+        stats.byRole[user.role]++;
+      });
+
+      // TODO: 実際のAPI接続時に貸出情報との連携
+      // 現在貸出中のユーザー数を取得
+      const activeRentalsKey = 'device-rental-rentals';
+      const rentalsData = localStorage.getItem(activeRentalsKey);
+      if (rentalsData) {
+        const rentals = JSON.parse(rentalsData);
+        const activeUserIds = new Set(
+          rentals
+            .filter((rental: any) => rental.status === 'active')
+            .map((rental: any) => rental.userId)
+        );
+        stats.withActiveRentals = activeUserIds.size;
+      }
+
+      return stats;
+    } catch (err) {
+      console.error('Failed to get user stats:', err);
+      return {
+        total: 0,
+        byStatus: { active: 0, inactive: 0, retired: 0 },
+        byDepartment: { sales: 0, development: 0, marketing: 0, hr: 0, general_affairs: 0, finance: 0, other: 0 },
+        byRole: { general_user: 0, department_manager: 0, system_admin: 0 },
+        withActiveRentals: 0,
+      };
+    }
+  }, [users]);
+
   // 初期化
   useEffect(() => {
     loadUsers();
@@ -354,6 +507,9 @@ export const useUsers = () => {
     getFilteredUsers,
     getUserById,
     getActiveUsers,
+    isEmailDuplicate,
+    isEmployeeIdDuplicate,
+    getUserStats,
     refreshUsers: loadUsers,
   };
 };
