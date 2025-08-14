@@ -5,27 +5,37 @@ export interface Device {
   category: DeviceCategory;
   manufacturer?: string;
   model?: string;
-  serialNumber?: string;
-  purchaseDate?: string;
+  serialNumber: string;
+  os: DeviceOS;
+  version?: string;
+  purchaseDate: string;
   status: DeviceStatus;
   notes?: string;
+  images?: string[]; // 画像URL配列（プロトタイプではローカルファイルパス）
   createdAt: string;
   updatedAt: string;
 }
 
 export type DeviceCategory = 
+  | 'smartphone'
+  | 'tablet'
   | 'laptop'
   | 'desktop'
-  | 'tablet'
-  | 'smartphone'
-  | 'monitor'
-  | 'accessory';
+  | 'other';
+
+export type DeviceOS = 
+  | 'ios'
+  | 'android'
+  | 'windows'
+  | 'macos'
+  | 'linux'
+  | 'other';
 
 export type DeviceStatus = 
-  | 'available'
-  | 'rented'
-  | 'maintenance'
-  | 'retired';
+  | 'available'    // 利用可能
+  | 'rented'       // 貸出中
+  | 'maintenance'  // 故障中
+  | 'unavailable'; // 利用不可
 
 // 貸出関連の型定義
 export interface Rental {
@@ -167,9 +177,26 @@ export interface DeviceFormData {
   category: DeviceCategory;
   manufacturer?: string;
   model?: string;
-  serialNumber?: string;
-  purchaseDate?: string;
+  serialNumber: string;
+  os: DeviceOS;
+  version?: string;
+  purchaseDate: string;
   notes?: string;
+  images?: string[];
+}
+
+// デバイス検索・フィルター用の型
+export interface DeviceFilters {
+  search: string;
+  category?: DeviceCategory;
+  status?: DeviceStatus;
+  os?: DeviceOS;
+}
+
+// ソート用の型
+export interface DeviceSort {
+  field: keyof Device;
+  order: 'asc' | 'desc';
 }
 
 export interface RentalFormData {

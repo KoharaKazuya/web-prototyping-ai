@@ -1,0 +1,358 @@
+import { useState, useEffect, useCallback } from 'react';
+import type { Device, DeviceFormData, DeviceFilters, DeviceSort, PaginatedResponse, DeviceStatus } from '../types';
+
+const STORAGE_KEY = 'device-rental-devices';
+const ITEMS_PER_PAGE = 10;
+
+// モックデータの生成
+const generateMockDevices = (): Device[] => {
+  const now = new Date().toISOString();
+  const devices: Device[] = [
+    {
+      id: '1',
+      name: 'iPhone 15 Pro #001',
+      category: 'smartphone',
+      manufacturer: 'Apple',
+      model: 'iPhone 15 Pro',
+      serialNumber: 'FMDN2J3456',
+      os: 'ios',
+      version: '17.5.1',
+      purchaseDate: '2024-01-15',
+      status: 'available',
+      notes: '256GB、スペースブラック',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: '2',
+      name: 'iPad Air #001',
+      category: 'tablet',
+      manufacturer: 'Apple',
+      model: 'iPad Air (5th generation)',
+      serialNumber: 'DMPH2J7890',
+      os: 'ios',
+      version: '17.5.1',
+      purchaseDate: '2024-02-10',
+      status: 'rented',
+      notes: '64GB、Wi-Fi、ブルー',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: '3',
+      name: 'MacBook Pro 16" #001',
+      category: 'laptop',
+      manufacturer: 'Apple',
+      model: 'MacBook Pro 16-inch (M3 Pro)',
+      serialNumber: 'C02XK1234567',
+      os: 'macos',
+      version: '14.5',
+      purchaseDate: '2024-03-05',
+      status: 'available',
+      notes: '32GB RAM、1TB SSD、スペースブラック',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: '4',
+      name: 'Galaxy S24 #001',
+      category: 'smartphone',
+      manufacturer: 'Samsung',
+      model: 'Galaxy S24',
+      serialNumber: 'RZ8N1234567',
+      os: 'android',
+      version: '14',
+      purchaseDate: '2024-02-20',
+      status: 'maintenance',
+      notes: '画面に軽微な傷あり、動作に問題なし',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: '5',
+      name: 'Surface Pro 9 #001',
+      category: 'tablet',
+      manufacturer: 'Microsoft',
+      model: 'Surface Pro 9',
+      serialNumber: 'SUR91234567',
+      os: 'windows',
+      version: '11 23H2',
+      purchaseDate: '2024-01-25',
+      status: 'available',
+      notes: 'Type Cover、Surface Pen付属',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: '6',
+      name: 'ThinkPad X1 Carbon #001',
+      category: 'laptop',
+      manufacturer: 'Lenovo',
+      model: 'ThinkPad X1 Carbon Gen 11',
+      serialNumber: 'PC1234567',
+      os: 'windows',
+      version: '11 23H2',
+      purchaseDate: '2024-04-10',
+      status: 'rented',
+      notes: '16GB RAM、512GB SSD',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: '7',
+      name: 'Pixel 8 #001',
+      category: 'smartphone',
+      manufacturer: 'Google',
+      model: 'Pixel 8',
+      serialNumber: 'GP8N1234567',
+      os: 'android',
+      version: '14',
+      purchaseDate: '2024-03-15',
+      status: 'unavailable',
+      notes: 'バッテリー膨張のため使用停止中',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: '8',
+      name: 'Mac mini M2 #001',
+      category: 'desktop',
+      manufacturer: 'Apple',
+      model: 'Mac mini (M2)',
+      serialNumber: 'FMMN2J9876',
+      os: 'macos',
+      version: '14.5',
+      purchaseDate: '2024-01-30',
+      status: 'available',
+      notes: '16GB RAM、512GB SSD、会議室A設置',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: '9',
+      name: 'Dell XPS 15 #001',
+      category: 'laptop',
+      manufacturer: 'Dell',
+      model: 'XPS 15 9530',
+      serialNumber: 'DL1234567',
+      os: 'linux',
+      version: 'Ubuntu 22.04 LTS',
+      purchaseDate: '2024-02-28',
+      status: 'available',
+      notes: '開発者向け、Docker環境構築済み',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: '10',
+      name: 'Nintendo Switch #001',
+      category: 'other',
+      manufacturer: 'Nintendo',
+      model: 'Nintendo Switch (OLED)',
+      serialNumber: 'NSW1234567',
+      os: 'other',
+      version: '18.1.0',
+      purchaseDate: '2024-03-20',
+      status: 'available',
+      notes: 'イベント・展示会用',
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+  return devices;
+};
+
+export const useDevices = () => {
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // localStorageからデータを読み込む
+  const loadDevices = useCallback(() => {
+    try {
+      setLoading(true);
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        setDevices(JSON.parse(stored));
+      } else {
+        // 初回起動時はモックデータを設定
+        const mockDevices = generateMockDevices();
+        setDevices(mockDevices);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(mockDevices));
+      }
+    } catch (err) {
+      setError('デバイスデータの読み込みに失敗しました');
+      console.error('Failed to load devices:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // localStorageにデータを保存する
+  const saveDevices = useCallback((newDevices: Device[]) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newDevices));
+      setDevices(newDevices);
+    } catch (err) {
+      setError('デバイスデータの保存に失敗しました');
+      console.error('Failed to save devices:', err);
+    }
+  }, []);
+
+  // 新規デバイス作成
+  const createDevice = useCallback(async (data: DeviceFormData): Promise<Device> => {
+    const now = new Date().toISOString();
+    const newDevice: Device = {
+      id: `device_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      ...data,
+      status: 'available', // 新規作成時は利用可能
+      createdAt: now,
+      updatedAt: now,
+    };
+    
+    const updatedDevices = [...devices, newDevice];
+    saveDevices(updatedDevices);
+    return newDevice;
+  }, [devices, saveDevices]);
+
+  // デバイス更新
+  const updateDevice = useCallback(async (id: string, data: Partial<DeviceFormData>): Promise<Device | null> => {
+    const deviceIndex = devices.findIndex(d => d.id === id);
+    if (deviceIndex === -1) {
+      setError('更新対象のデバイスが見つかりません');
+      return null;
+    }
+
+    const updatedDevice: Device = {
+      ...devices[deviceIndex],
+      ...data,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const updatedDevices = [...devices];
+    updatedDevices[deviceIndex] = updatedDevice;
+    saveDevices(updatedDevices);
+    return updatedDevice;
+  }, [devices, saveDevices]);
+
+  // デバイス削除（論理削除）
+  const deleteDevice = useCallback(async (id: string): Promise<boolean> => {
+    const device = devices.find(d => d.id === id);
+    if (!device) {
+      setError('削除対象のデバイスが見つかりません');
+      return false;
+    }
+
+    // 貸出中のデバイスは削除不可
+    if (device.status === 'rented') {
+      setError('貸出中のデバイスは削除できません');
+      return false;
+    }
+
+    const updatedDevices = devices.filter(d => d.id !== id);
+    saveDevices(updatedDevices);
+    return true;
+  }, [devices, saveDevices]);
+
+  // ステータス更新
+  const updateDeviceStatus = useCallback(async (id: string, status: DeviceStatus): Promise<boolean> => {
+    const device = devices.find(d => d.id === id);
+    if (!device) {
+      setError('対象のデバイスが見つかりません');
+      return false;
+    }
+
+    // 貸出中から他のステータスへの変更は制限
+    if (device.status === 'rented' && status !== 'rented') {
+      setError('貸出中のデバイスのステータスは変更できません。先に返却処理を行ってください。');
+      return false;
+    }
+
+    const updated = await updateDevice(id, { status });
+    return updated !== null;
+  }, [devices, updateDevice]);
+
+  // デバイス検索とフィルタリング
+  const getFilteredDevices = useCallback((
+    filters: DeviceFilters,
+    sort: DeviceSort,
+    page: number = 1
+  ): PaginatedResponse<Device> => {
+    let filtered = [...devices];
+
+    // 検索フィルター
+    if (filters.search) {
+      const searchLower = filters.search.toLowerCase();
+      filtered = filtered.filter(device => 
+        device.name.toLowerCase().includes(searchLower) ||
+        device.serialNumber.toLowerCase().includes(searchLower) ||
+        device.manufacturer?.toLowerCase().includes(searchLower) ||
+        device.model?.toLowerCase().includes(searchLower)
+      );
+    }
+
+    // カテゴリフィルター
+    if (filters.category) {
+      filtered = filtered.filter(device => device.category === filters.category);
+    }
+
+    // ステータスフィルター
+    if (filters.status) {
+      filtered = filtered.filter(device => device.status === filters.status);
+    }
+
+    // OSフィルター
+    if (filters.os) {
+      filtered = filtered.filter(device => device.os === filters.os);
+    }
+
+    // ソート
+    filtered.sort((a, b) => {
+      const aValue = a[sort.field];
+      const bValue = b[sort.field];
+      
+      if (aValue === bValue) return 0;
+      
+      const comparison = aValue < bValue ? -1 : 1;
+      return sort.order === 'asc' ? comparison : -comparison;
+    });
+
+    // ページネーション
+    const total = filtered.length;
+    const totalPages = Math.ceil(total / ITEMS_PER_PAGE);
+    const start = (page - 1) * ITEMS_PER_PAGE;
+    const end = start + ITEMS_PER_PAGE;
+    const data = filtered.slice(start, end);
+
+    return {
+      data,
+      total,
+      page,
+      limit: ITEMS_PER_PAGE,
+      totalPages,
+    };
+  }, [devices]);
+
+  // IDでデバイスを取得
+  const getDeviceById = useCallback((id: string): Device | null => {
+    return devices.find(device => device.id === id) || null;
+  }, [devices]);
+
+  // 初期化
+  useEffect(() => {
+    loadDevices();
+  }, [loadDevices]);
+
+  return {
+    devices,
+    loading,
+    error,
+    createDevice,
+    updateDevice,
+    deleteDevice,
+    updateDeviceStatus,
+    getFilteredDevices,
+    getDeviceById,
+    refreshDevices: loadDevices,
+  };
+};
