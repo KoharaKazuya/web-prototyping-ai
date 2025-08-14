@@ -1,5 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { UserRole, Permission, RolePermissions } from '../types';
+import type { 
+  UserRole, 
+  Permission, 
+  RolePermissions, 
+  PermissionConfig,
+  TemporaryPermission,
+  TemporaryPermissionFormData,
+  DepartmentPermission,
+  DepartmentAccessLevel,
+  DepartmentInfo
+} from '../types';
 
 // システムの権限定義
 const SYSTEM_PERMISSIONS: RolePermissions[] = [
@@ -17,6 +27,10 @@ const SYSTEM_PERMISSIONS: RolePermissions[] = [
       {
         resource: 'users',
         actions: ['read_basic'], // 基本的なユーザー情報の閲覧のみ
+      },
+      {
+        resource: 'departments',
+        actions: ['read'], // 部門情報の閲覧のみ
       },
     ],
   },
@@ -38,6 +52,14 @@ const SYSTEM_PERMISSIONS: RolePermissions[] = [
       {
         resource: 'logs',
         actions: ['read'], // ログの閲覧
+      },
+      {
+        resource: 'departments',
+        actions: ['read', 'update'], // 所属部門の管理
+      },
+      {
+        resource: 'permissions',
+        actions: ['read'], // 権限設定の閲覧
       },
     ],
   },
@@ -67,6 +89,14 @@ const SYSTEM_PERMISSIONS: RolePermissions[] = [
       {
         resource: 'labels',
         actions: ['read', 'create', 'update', 'delete'], // ラベル管理
+      },
+      {
+        resource: 'departments',
+        actions: ['read', 'create', 'update', 'delete'], // 部門管理
+      },
+      {
+        resource: 'permissions',
+        actions: ['read', 'create', 'update', 'delete', 'grant', 'revoke'], // 権限管理
       },
     ],
   },
@@ -200,6 +230,26 @@ export const usePermissions = () => {
     return hasPermission('settings', 'update');
   }, [hasPermission]);
 
+  const canManageDepartments = useCallback((): boolean => {
+    return hasAnyPermission('departments', ['create', 'update', 'delete']);
+  }, [hasAnyPermission]);
+
+  const canViewDepartments = useCallback((): boolean => {
+    return hasPermission('departments', 'read');
+  }, [hasPermission]);
+
+  const canManagePermissions = useCallback((): boolean => {
+    return hasAnyPermission('permissions', ['create', 'update', 'delete', 'grant', 'revoke']);
+  }, [hasAnyPermission]);
+
+  const canGrantPermissions = useCallback((): boolean => {
+    return hasPermission('permissions', 'grant');
+  }, [hasPermission]);
+
+  const canRevokePermissions = useCallback((): boolean => {
+    return hasPermission('permissions', 'revoke');
+  }, [hasPermission]);
+
   // 削除操作の確認が必要かチェック
   const requiresDeleteConfirmation = useCallback((resource: string): boolean => {
     // システム管理者以外は削除操作に確認が必要
@@ -243,6 +293,11 @@ export const usePermissions = () => {
     canManageLabels,
     canViewLogs,
     canManageSettings,
+    canManageDepartments,
+    canViewDepartments,
+    canManagePermissions,
+    canGrantPermissions,
+    canRevokePermissions,
     
     // その他
     requiresDeleteConfirmation,

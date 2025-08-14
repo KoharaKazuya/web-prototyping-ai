@@ -90,6 +90,28 @@ export interface User {
   updatedAt: string;
 }
 
+// 部門管理強化のための新しい部門型定義
+export interface DepartmentInfo {
+  id: string;
+  name: string;
+  code: string;
+  description?: string;
+  parentId?: string; // 親部署ID（階層構造）
+  managerId?: string; // 部門管理者ID
+  memberCount?: number; // 所属メンバー数
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// 部門階層構造の表現
+export interface DepartmentHierarchy extends DepartmentInfo {
+  children: DepartmentHierarchy[];
+  level: number;
+  path: string[]; // ルートからのパス
+}
+
+// 後方互換性のため従来の型も維持
 export type Department = 
   | 'sales'           // 営業
   | 'development'     // 開発
@@ -149,17 +171,78 @@ export type LogTargetType =
 
 // 設定関連の型定義
 export interface SystemSettings {
+  id: string;
   defaultRentalPeriod: number; // 日数
   returnNotificationDays: number; // 返却期限何日前に通知するか
   maxRentalsPerUser: number; // ユーザーあたりの同時貸出可能数
   logRetentionDays: number; // ログ保存期間
   notifications: NotificationSettings;
+  application: ApplicationSettings;
+  security: SecuritySettings;
+  rental: RentalSettings;
+  label: LabelSettings;
+  department: DepartmentSettings;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface NotificationSettings {
   returnReminder: boolean;
   overdueAlert: boolean;
   deviceRegistration: boolean;
+  emailNotifications: boolean;
+  slackNotifications: boolean;
+  overdueEscalationDays: number;
+}
+
+export interface ApplicationSettings {
+  title: string;
+  logoUrl?: string;
+  primaryColor: string;
+  secondaryColor: string;
+  theme: 'light' | 'dark' | 'auto';
+  language: 'ja' | 'en';
+  timezone: string;
+  dateFormat: 'YYYY-MM-DD' | 'MM/DD/YYYY' | 'DD/MM/YYYY';
+}
+
+export interface SecuritySettings {
+  passwordMinLength: number;
+  passwordRequireUppercase: boolean;
+  passwordRequireLowercase: boolean;
+  passwordRequireNumbers: boolean;
+  passwordRequireSymbols: boolean;
+  sessionTimeoutMinutes: number;
+  maxLoginAttempts: number;
+  accountLockoutMinutes: number;
+  requireTwoFactor: boolean;
+}
+
+export interface RentalSettings {
+  autoApprovalEnabled: boolean;
+  extendedRentalRequiresApproval: boolean;
+  maxExtensionDays: number;
+  allowWeekendReturns: boolean;
+  requireReturnConfirmation: boolean;
+  enableLateReturnPenalty: boolean;
+  lateReturnPenaltyDays: number;
+}
+
+export interface LabelSettings {
+  enableUserLabels: boolean;
+  enableDeviceLabels: boolean;
+  enableRentalLabels: boolean;
+  maxLabelsPerItem: number;
+  allowCustomLabels: boolean;
+  requireLabelApproval: boolean;
+}
+
+export interface DepartmentSettings {
+  enableDepartmentIsolation: boolean; // 部門別データ分離
+  allowCrossDepartmentAccess: boolean; // 部門横断アクセス許可
+  enableDepartmentApproval: boolean; // 部門承認機能
+  hierarchyLevels: number; // 最大階層レベル
+  enableDepartmentQuota: boolean; // 部門別デバイス割当
 }
 
 // API レスポンス関連の型定義
@@ -305,6 +388,59 @@ export interface RolePermissions {
   permissions: Permission[];
 }
 
+// 権限設定の詳細管理
+export interface PermissionConfig {
+  id: string;
+  name: string;
+  description: string;
+  resource: string;
+  action: string;
+  isEnabled: boolean;
+  applicableRoles: UserRole[];
+  requiresApproval?: boolean;
+  expirationEnabled?: boolean;
+  defaultExpirationDays?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// 一時的な権限付与
+export interface TemporaryPermission {
+  id: string;
+  userId: string;
+  user: User;
+  grantedBy: string;
+  grantedByUser: User;
+  resource: string;
+  actions: string[];
+  reason: string;
+  expiresAt: string;
+  isActive: boolean;
+  createdAt: string;
+  revokedAt?: string;
+  revokedBy?: string;
+}
+
+// 部門別アクセス権限
+export interface DepartmentPermission {
+  id: string;
+  departmentId: string;
+  department: DepartmentInfo;
+  userId: string;
+  user: User;
+  accessLevel: DepartmentAccessLevel;
+  canCrossDepartment: boolean; // 部門横断アクセス可能か
+  managedDepartments: string[]; // 管理可能な部門ID一覧
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type DepartmentAccessLevel = 
+  | 'member'           // 所属メンバー
+  | 'manager'          // 部門管理者
+  | 'cross_manager'    // 部門横断管理者
+  | 'admin';           // 全社管理者
+
 export interface RentalFormData {
   deviceId: string;
   userId: string;
@@ -352,4 +488,75 @@ export interface UserStats {
   byDepartment: Record<Department, number>;
   byRole: Record<UserRole, number>;
   withActiveRentals: number;
+}
+
+// 部門管理フォーム用の型
+export interface DepartmentFormData {
+  name: string;
+  code: string;
+  description?: string;
+  parentId?: string;
+  managerId?: string;
+  isActive: boolean;
+}
+
+// 権限設定フォーム用の型
+export interface PermissionConfigFormData {
+  name: string;
+  description: string;
+  resource: string;
+  action: string;
+  isEnabled: boolean;
+  applicableRoles: UserRole[];
+  requiresApproval?: boolean;
+  expirationEnabled?: boolean;
+  defaultExpirationDays?: number;
+}
+
+// 一時権限付与フォーム用の型
+export interface TemporaryPermissionFormData {
+  userId: string;
+  resource: string;
+  actions: string[];
+  reason: string;
+  expirationDays: number;
+}
+
+// システム設定フォーム用の型
+export interface SystemSettingsFormData {
+  defaultRentalPeriod: number;
+  returnNotificationDays: number;
+  maxRentalsPerUser: number;
+  logRetentionDays: number;
+  notifications: NotificationSettings;
+  application: ApplicationSettings;
+  security: SecuritySettings;
+  rental: RentalSettings;
+  label: LabelSettings;
+  department: DepartmentSettings;
+}
+
+// 部門検索・フィルター用の型
+export interface DepartmentFilters {
+  search: string;
+  parentId?: string;
+  isActive?: boolean;
+  managerId?: string;
+}
+
+// 権限ログの型
+export interface PermissionLog {
+  id: string;
+  userId: string;
+  user: User;
+  actionType: 'grant' | 'revoke' | 'modify';
+  targetUserId: string;
+  targetUser: User;
+  resource: string;
+  actions: string[];
+  reason: string;
+  expiresAt?: string;
+  performedBy: string;
+  performedByUser: User;
+  createdAt: string;
 }
