@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { Device, DeviceFormData, DeviceFilters, DeviceSort, PaginatedResponse, DeviceStatus } from '../types';
+import type { Device, DeviceFormData, DeviceFilters, DeviceSort, PaginatedResponse, DeviceStatus, LogChange } from '../types';
+import { useActivityLog } from './useActivityLog';
 
 const STORAGE_KEY = 'device-rental-devices';
 const ITEMS_PER_PAGE = 10;
@@ -166,6 +167,17 @@ export const useDevices = () => {
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { recordLog } = useActivityLog();
+
+  // 現在のセッション情報を取得
+  const getCurrentSession = () => {
+    try {
+      const session = localStorage.getItem('current_session');
+      return session ? JSON.parse(session) : null;
+    } catch {
+      return null;
+    }
+  };
 
   // localStorageからデータを読み込む
   const loadDevices = useCallback(() => {
@@ -201,76 +213,319 @@ export const useDevices = () => {
 
   // 新規デバイス作成
   const createDevice = useCallback(async (data: DeviceFormData): Promise<Device> => {
-    const now = new Date().toISOString();
-    const newDevice: Device = {
-      id: `device_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      ...data,
-      status: 'available', // 新規作成時は利用可能
-      createdAt: now,
-      updatedAt: now,
-    };
-    
-    const updatedDevices = [...devices, newDevice];
-    saveDevices(updatedDevices);
-    return newDevice;
-  }, [devices, saveDevices]);
+    try {
+      const now = new Date().toISOString();
+      const newDevice: Device = {
+        id: `device_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        ...data,
+        status: 'available', // 新規作成時は利用可能
+        createdAt: now,
+        updatedAt: now,
+      };
+      
+      const updatedDevices = [...devices, newDevice];
+      saveDevices(updatedDevices);
+
+      // ログ記録
+      const session = getCurrentSession();
+      if (session) {
+        await recordLog({
+          userId: session.userId,
+          action: 'create',
+          targetType: 'device',
+          targetId: newDevice.id,
+          description: `新しいデバイス「${newDevice.name}」を登録しました`,
+          result: 'success',
+          metadata: {
+            deviceCategory: newDevice.category,
+            deviceOS: newDevice.os,
+            manufacturer: newDevice.manufacturer,
+          }
+        });
+      }
+
+      return newDevice;
+    } catch (error) {
+      // エラーログも記録
+      const session = getCurrentSession();
+      if (session) {
+        await recordLog({
+          userId: session.userId,
+          action: 'create',
+          targetType: 'device',
+          targetId: 'unknown',
+          description: `デバイス「${data.name}」の登録に失敗しました`,
+          result: 'failure',
+          metadata: { error: error instanceof Error ? error.message : 'Unknown error' }
+        });
+      }
+      throw error;
+    }
+  }, [devices, saveDevices, recordLog]);
 
   // デバイス更新
   const updateDevice = useCallback(async (id: string, data: Partial<DeviceFormData>): Promise<Device | null> => {
-    const deviceIndex = devices.findIndex(d => d.id === id);
-    if (deviceIndex === -1) {
-      setError('更新対象のデバイスが見つかりません');
-      return null;
+    try {
+      const deviceIndex = devices.findIndex(d => d.id === id);
+      if (deviceIndex === -1) {
+        setError('更新対象のデバイスが見つかりません');
+        
+        // エラーログ記録
+        const session = getCurrentSession();
+        if (session) {
+          await recordLog({
+            userId: session.userId,
+            action: 'update',
+            targetType: 'device',
+            targetId: id,
+            description: `デバイス（ID: ${id}）の更新に失敗しました - デバイスが見つかりません`,
+            result: 'failure',
+          });
+        }
+        return null;
+      }
+
+      const originalDevice = devices[deviceIndex];
+      const updatedDevice: Device = {
+        ...originalDevice,
+        ...data,
+        updatedAt: new Date().toISOString(),
+      };
+
+      // 変更点を記録
+      const changes: LogChange[] = [];
+      Object.keys(data).forEach(key => {
+        const oldValue = (originalDevice as any)[key];
+        const newValue = (data as any)[key];
+        if (oldValue !== newValue) {
+          changes.push({
+            field: key,
+            oldValue,
+            newValue,
+            sensitive: key === 'serialNumber' // シリアル番号は機密情報としてマーク
+          });
+        }
+      });
+
+      const updatedDevices = [...devices];
+      updatedDevices[deviceIndex] = updatedDevice;
+      saveDevices(updatedDevices);
+
+      // ログ記録
+      const session = getCurrentSession();
+      if (session) {
+        await recordLog({
+          userId: session.userId,
+          action: 'update',
+          targetType: 'device',
+          targetId: updatedDevice.id,
+          description: `デバイス「${updatedDevice.name}」の情報を更新しました`,
+          result: 'success',
+          changes,
+          metadata: {
+            fieldsChanged: Object.keys(data),
+            changeCount: changes.length,
+          }
+        });
+      }
+
+      return updatedDevice;
+    } catch (error) {
+      // エラーログ記録
+      const session = getCurrentSession();
+      if (session) {
+        await recordLog({
+          userId: session.userId,
+          action: 'update',
+          targetType: 'device',
+          targetId: id,
+          description: `デバイス（ID: ${id}）の更新に失敗しました`,
+          result: 'failure',
+          metadata: { error: error instanceof Error ? error.message : 'Unknown error' }
+        });
+      }
+      throw error;
     }
-
-    const updatedDevice: Device = {
-      ...devices[deviceIndex],
-      ...data,
-      updatedAt: new Date().toISOString(),
-    };
-
-    const updatedDevices = [...devices];
-    updatedDevices[deviceIndex] = updatedDevice;
-    saveDevices(updatedDevices);
-    return updatedDevice;
-  }, [devices, saveDevices]);
+  }, [devices, saveDevices, recordLog]);
 
   // デバイス削除（論理削除）
   const deleteDevice = useCallback(async (id: string): Promise<boolean> => {
-    const device = devices.find(d => d.id === id);
-    if (!device) {
-      setError('削除対象のデバイスが見つかりません');
-      return false;
-    }
+    try {
+      const device = devices.find(d => d.id === id);
+      const session = getCurrentSession();
 
-    // 貸出中のデバイスは削除不可
-    if (device.status === 'rented') {
-      setError('貸出中のデバイスは削除できません');
-      return false;
-    }
+      if (!device) {
+        setError('削除対象のデバイスが見つかりません');
+        
+        // エラーログ記録
+        if (session) {
+          await recordLog({
+            userId: session.userId,
+            action: 'delete',
+            targetType: 'device',
+            targetId: id,
+            description: `デバイス（ID: ${id}）の削除に失敗しました - デバイスが見つかりません`,
+            result: 'failure',
+          });
+        }
+        return false;
+      }
 
-    const updatedDevices = devices.filter(d => d.id !== id);
-    saveDevices(updatedDevices);
-    return true;
-  }, [devices, saveDevices]);
+      // 貸出中のデバイスは削除不可
+      if (device.status === 'rented') {
+        setError('貸出中のデバイスは削除できません');
+        
+        // 警告ログ記録
+        if (session) {
+          await recordLog({
+            userId: session.userId,
+            action: 'delete',
+            targetType: 'device',
+            targetId: id,
+            description: `デバイス「${device.name}」の削除を試行しましたが、貸出中のため削除できませんでした`,
+            result: 'warning',
+            metadata: { currentStatus: device.status }
+          });
+        }
+        return false;
+      }
+
+      const updatedDevices = devices.filter(d => d.id !== id);
+      saveDevices(updatedDevices);
+
+      // 成功ログ記録
+      if (session) {
+        await recordLog({
+          userId: session.userId,
+          action: 'delete',
+          targetType: 'device',
+          targetId: id,
+          description: `デバイス「${device.name}」を削除しました`,
+          result: 'success',
+          metadata: {
+            deviceCategory: device.category,
+            deviceOS: device.os,
+            serialNumber: device.serialNumber,
+            lastStatus: device.status,
+          }
+        });
+      }
+
+      return true;
+    } catch (error) {
+      // エラーログ記録
+      const session = getCurrentSession();
+      if (session) {
+        await recordLog({
+          userId: session.userId,
+          action: 'delete',
+          targetType: 'device',
+          targetId: id,
+          description: `デバイス（ID: ${id}）の削除に失敗しました`,
+          result: 'failure',
+          metadata: { error: error instanceof Error ? error.message : 'Unknown error' }
+        });
+      }
+      throw error;
+    }
+  }, [devices, saveDevices, recordLog]);
 
   // ステータス更新
   const updateDeviceStatus = useCallback(async (id: string, status: DeviceStatus): Promise<boolean> => {
-    const device = devices.find(d => d.id === id);
-    if (!device) {
-      setError('対象のデバイスが見つかりません');
-      return false;
-    }
+    try {
+      const device = devices.find(d => d.id === id);
+      const session = getCurrentSession();
 
-    // 貸出中から他のステータスへの変更は制限
-    if (device.status === 'rented' && status !== 'rented') {
-      setError('貸出中のデバイスのステータスは変更できません。先に返却処理を行ってください。');
-      return false;
-    }
+      if (!device) {
+        setError('対象のデバイスが見つかりません');
+        
+        // エラーログ記録
+        if (session) {
+          await recordLog({
+            userId: session.userId,
+            action: 'update',
+            targetType: 'device',
+            targetId: id,
+            description: `デバイス（ID: ${id}）のステータス更新に失敗しました - デバイスが見つかりません`,
+            result: 'failure',
+          });
+        }
+        return false;
+      }
 
-    const updated = await updateDevice(id, { status });
-    return updated !== null;
-  }, [devices, updateDevice]);
+      // 貸出中から他のステータスへの変更は制限
+      if (device.status === 'rented' && status !== 'rented') {
+        setError('貸出中のデバイスのステータスは変更できません。先に返却処理を行ってください。');
+        
+        // 警告ログ記録
+        if (session) {
+          await recordLog({
+            userId: session.userId,
+            action: 'update',
+            targetType: 'device',
+            targetId: id,
+            description: `デバイス「${device.name}」のステータス変更を試行しましたが、貸出中のため変更できませんでした`,
+            result: 'warning',
+            changes: [{
+              field: 'status',
+              oldValue: device.status,
+              newValue: status,
+            }],
+            metadata: { 
+              currentStatus: device.status,
+              attemptedStatus: status,
+            }
+          });
+        }
+        return false;
+      }
+
+      const oldStatus = device.status;
+      const updated = await updateDevice(id, { status });
+      
+      if (updated && session) {
+        // ステータス変更の詳細ログ（updateDeviceで基本ログは記録されるが、より詳細な情報を追加）
+        await recordLog({
+          userId: session.userId,
+          action: 'update',
+          targetType: 'device',
+          targetId: id,
+          description: `デバイス「${device.name}」のステータスを「${oldStatus}」から「${status}」に変更しました`,
+          result: 'success',
+          changes: [{
+            field: 'status',
+            oldValue: oldStatus,
+            newValue: status,
+          }],
+          metadata: {
+            statusChange: true,
+            previousStatus: oldStatus,
+            newStatus: status,
+          }
+        });
+      }
+
+      return updated !== null;
+    } catch (error) {
+      // エラーログ記録
+      const session = getCurrentSession();
+      if (session) {
+        await recordLog({
+          userId: session.userId,
+          action: 'update',
+          targetType: 'device',
+          targetId: id,
+          description: `デバイス（ID: ${id}）のステータス更新に失敗しました`,
+          result: 'failure',
+          metadata: { 
+            error: error instanceof Error ? error.message : 'Unknown error',
+            attemptedStatus: status,
+          }
+        });
+      }
+      throw error;
+    }
+  }, [devices, updateDevice, recordLog]);
 
   // デバイス検索とフィルタリング
   const getFilteredDevices = useCallback((

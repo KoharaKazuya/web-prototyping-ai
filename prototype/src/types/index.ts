@@ -139,7 +139,7 @@ export type UserStatus =
   | 'inactive'  // 非アクティブ
   | 'retired';  // 退職済み
 
-// 操作ログ関連の型定義
+// 操作ログ関連の型定義（拡張版）
 export interface ActivityLog {
   id: string;
   userId: string;
@@ -150,24 +150,140 @@ export interface ActivityLog {
   description: string;
   ipAddress?: string;
   userAgent?: string;
+  sessionId?: string;
+  result: LogResult;
+  changes?: LogChange[]; // 操作前後の差分記録
+  metadata?: Record<string, any>; // 追加メタデータ
+  checksum?: string; // セキュリティ用チェックサム
   createdAt: string;
 }
 
 export type LogAction = 
-  | 'create'
-  | 'update'
-  | 'delete'
-  | 'rent'
-  | 'return'
-  | 'extend'
-  | 'login'
-  | 'logout';
+  | 'create'      // 作成
+  | 'update'      // 更新
+  | 'delete'      // 削除
+  | 'login'       // ログイン
+  | 'logout'      // ログアウト
+  | 'rent'        // 貸出
+  | 'return'      // 返却
+  | 'extend'      // 延長
+  | 'permission'  // 権限変更
+  | 'setting'     // 設定変更
+  | 'export';     // エクスポート
 
 export type LogTargetType = 
-  | 'device'
-  | 'rental'
-  | 'user'
-  | 'system';
+  | 'device'      // デバイス
+  | 'user'        // ユーザー
+  | 'rental'      // 貸出
+  | 'system'      // システム
+  | 'permission'  // 権限
+  | 'setting';    // 設定
+
+export type LogResult = 
+  | 'success'     // 成功
+  | 'failure'     // 失敗
+  | 'warning';    // 警告
+
+// 操作前後の変更を記録するための型
+export interface LogChange {
+  field: string;       // 変更されたフィールド名
+  oldValue: any;       // 変更前の値
+  newValue: any;       // 変更後の値
+  sensitive?: boolean; // 機密情報フラグ（マスキング対象）
+}
+
+// ログ検索・フィルター用の型
+export interface LogFilters {
+  search?: string;                    // フリーテキスト検索
+  userId?: string;                    // 操作者での絞り込み
+  department?: Department;            // 部署での絞り込み
+  action?: LogAction;                 // 操作種別での絞り込み
+  targetType?: LogTargetType;         // 対象リソースでの絞り込み
+  result?: LogResult;                 // 結果での絞り込み
+  dateRange?: {                       // 期間指定
+    start: string;
+    end: string;
+  };
+  ipAddress?: string;                 // IPアドレスでの絞り込み
+}
+
+// ログソート用の型
+export interface LogSort {
+  field: keyof ActivityLog;
+  order: 'asc' | 'desc';
+}
+
+// ログ統計用の型
+export interface LogStatistics {
+  total: number;
+  byAction: Record<LogAction, number>;
+  byResult: Record<LogResult, number>;
+  byTargetType: Record<LogTargetType, number>;
+  byDepartment: Record<Department, number>;
+  byHour: Record<string, number>;      // 時間別集計
+  byDate: Record<string, number>;      // 日別集計
+  topUsers: Array<{                    // 最も活動的なユーザー
+    userId: string;
+    user: User;
+    count: number;
+  }>;
+  anomalies: LogAnomaly[];             // 異常操作の検出
+}
+
+// 異常操作検出用の型
+export interface LogAnomaly {
+  id: string;
+  type: AnomalyType;
+  description: string;
+  severity: 'low' | 'medium' | 'high';
+  userId: string;
+  user: User;
+  relatedLogIds: string[];
+  detectedAt: string;
+}
+
+export type AnomalyType = 
+  | 'consecutive_failures'     // 連続失敗
+  | 'bulk_operations'         // 大量操作
+  | 'unusual_time'            // 異常時間帯
+  | 'suspicious_ip'           // 疑わしいIP
+  | 'privilege_escalation';   // 権限昇格
+
+// ログエクスポート用の型
+export interface LogExportRequest {
+  filters?: LogFilters;
+  format: 'csv' | 'json' | 'xlsx';
+  includeMetadata?: boolean;
+  includeChanges?: boolean;
+  maskSensitiveData?: boolean;
+}
+
+// ログ保持期間管理用の型
+export interface LogRetentionPolicy {
+  id: string;
+  name: string;
+  retentionDays: number;
+  targetTypes: LogTargetType[];
+  autoDelete: boolean;
+  archiveBeforeDelete: boolean;
+  lastCleanupAt?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ログダッシュボード表示用の型
+export interface LogDashboardData {
+  recentLogs: ActivityLog[];
+  statistics: LogStatistics;
+  anomalies: LogAnomaly[];
+  activityTrend: Array<{
+    date: string;
+    count: number;
+    successCount: number;
+    failureCount: number;
+  }>;
+}
 
 // 設定関連の型定義
 export interface SystemSettings {
